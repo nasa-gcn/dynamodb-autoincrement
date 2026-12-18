@@ -204,6 +204,37 @@ describe('autoincrementVersion', () => {
         }
       })
 
+      afterEach(async () => {
+        await autoincrement.delete()
+
+        const items = (
+          await doc.send(
+            new QueryCommand({
+              TableName: 'widgets',
+              KeyConditionExpression: 'widgetID = :widgetID',
+              ExpressionAttributeValues: {
+                ':widgetID': widgetID,
+              },
+            })
+          )
+        ).Items
+
+        const historyItems = (
+          await doc.send(
+            new QueryCommand({
+              TableName: 'widgetHistory',
+              KeyConditionExpression: 'widgetID = :widgetID',
+              ExpressionAttributeValues: {
+                ':widgetID': widgetID,
+              },
+            })
+          )
+        ).Items
+
+        expect(items?.length).toEqual(0)
+        expect(historyItems?.length).toEqual(0)
+      })
+
       describe.each([undefined, 42])(
         'tracked attribute set to %s',
         (trackedAttributeValue) => {
