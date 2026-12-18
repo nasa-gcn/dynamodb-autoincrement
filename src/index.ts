@@ -1,5 +1,6 @@
 import { TransactionCanceledException } from '@aws-sdk/client-dynamodb'
 import {
+  BatchWriteCommand,
   type DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
@@ -205,6 +206,25 @@ export class DynamoDBHistoryAutoIncrement extends BaseDynamoDBAutoIncrement {
     )
 
     return Items?.map((item) => item[this.props.attributeName]).sort() ?? []
+  }
+
+  async delete() {
+    const RequestItems = {
+      [this.props.counterTableName]: [
+        { DeleteRequest: { Key: this.props.counterTableKey } },
+      ],
+    }
+    const versions = await this.list()
+    if (versions.length > 0)
+      RequestItems[this.props.tableName] = versions.map((version) => ({
+        DeleteRequest: {
+          Key: {
+            ...this.props.counterTableKey,
+            [this.props.attributeName]: version,
+          },
+        },
+      }))
+    await this.props.doc.send(new BatchWriteCommand({ RequestItems }))
   }
 
   async get(version?: number) {
